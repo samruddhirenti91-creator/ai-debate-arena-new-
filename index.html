@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DEBATE ARENA — AI vs AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Crimson+Pro:ital,wght@0,300;0,400;1,300&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --red: #e63946;
+    --blue: #4361ee;
+    --gold: #f4a261;
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --border: #1e1e2e;
+    --text: #e8e8f0;
+    --muted: #555570;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Crimson Pro', serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(67,97,238,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(67,97,238,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none; z-index: 0;
+  }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+  /* HEADER */
+  header {
+    text-align: center; padding: 48px 0 32px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+  }
+  header::after {
+    content: ''; position: absolute; bottom: -1px; left: 50%; transform: translateX(-50%);
+    width: 200px; height: 2px;
+    background: linear-gradient(90deg, var(--red), var(--gold), var(--blue));
+  }
+  .arena-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: 6px; color: var(--gold);
+    text-transform: uppercase; margin-bottom: 12px;
+  }
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(52px, 8vw, 96px);
+    letter-spacing: 4px; line-height: 0.9;
+    background: linear-gradient(135deg, #fff 0%, #aaa 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .subtitle { color: var(--muted); font-size: 16px; font-style: italic; margin-top: 8px; }
+
+  /* API KEY SECTION */
+  .api-section {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 4px; padding: 20px 24px;
+    margin: 32px 0 24px;
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  }
+  .api-section label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: 3px; color: var(--gold); white-space: nowrap;
+  }
+  .api-section input {
+    flex: 1; min-width: 200px;
+    background: var(--bg); border: 1px solid var(--border);
+    color: var(--text); padding: 10px 14px;
+    font-family: 'JetBrains Mono', monospace; font-size: 13px;
+    border-radius: 2px; outline: none; transition: border-color 0.2s;
+  }
+  .api-section input:focus { border-color: var(--gold); }
+  .api-section a {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    color: var(--blue); text-decoration: none; white-space: nowrap;
+  }
+  .api-section a:hover { color: var(--gold); }
+
+  /* SETUP PANEL */
+  .setup-panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 4px; padding: 32px; margin-bottom: 28px;
+  }
+  .panel-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: 4px; color: var(--muted);
+    text-transform: uppercase; margin-bottom: 24px;
+    padding-bottom: 16px; border-bottom: 1px solid var(--border);
+  }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media(max-width: 620px){ .grid-2 { grid-template-columns: 1fr; } }
+  .field { display: flex; flex-direction: column; gap: 8px; }
+  .field label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: 3px; color: var(--muted); text-transform: uppercase;
+  }
+  .field input, .field select {
+    background: var(--bg); border: 1px solid var(--border);
+    color: var(--text); padding: 12px 14px;
+    font-family: 'Crimson Pro', serif; font-size: 17px;
+    border-radius: 2px; outline: none; transition: border-color 0.2s; width: 100%;
+  }
+  .field input:focus, .field select:focus { border-color: var(--blue); }
+  .field select option { background: var(--bg); }
+  .full { grid-column: 1 / -1; }
+
+  .launch-btn {
+    width: 100%; margin-top: 28px;
+    background: transparent; border: 1px solid var(--gold);
+    color: var(--gold); font-family: 'Bebas Neue', sans-serif;
+    font-size: 24px; letter-spacing: 6px;
+    padding: 16px; cursor: pointer;
+    border-radius: 2px; position: relative; overflow: hidden; transition: color 0.25s;
+  }
+  .launch-btn::before {
+    content: ''; position: absolute; inset: 0;
+    background: var(--gold); transform: scaleX(0);
+    transform-origin: left; transition: transform 0.3s ease;
+  }
+  .launch-btn:hover::before { transform: scaleX(1); }
+  .launch-btn:hover { color: #000; }
+  .launch-btn span { position: relative; z-index: 1; }
+  .launch-btn:disabled { opacity: 0.35; cursor: not-allowed; color: var(--gold); }
+  .launch-btn:disabled::before { display: none; }
+
+  /* SCOREBOARD */
+  .scoreboard {
+    display: none;
+    border: 1px solid var(--border); border-radius: 4px;
+    overflow: hidden; margin-bottom: 28px;
+  }
+  .scoreboard-inner { display: flex; }
+  .gladiator {
+    flex: 1; padding: 22px 26px;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .gladiator.alpha {
+    background: linear-gradient(135deg, rgba(230,57,70,0.1), var(--surface));
+    border-right: 1px solid var(--border);
+  }
+  .gladiator.beta {
+    background: linear-gradient(135deg, rgba(67,97,238,0.1), var(--surface));
+    text-align: right;
+  }
+  .glad-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: 4px; display: flex; align-items: center; gap: 7px;
+  }
+  .gladiator.beta .glad-tag { justify-content: flex-end; }
+  .glad-tag.red { color: var(--red); }
+  .glad-tag.blue { color: var(--blue); }
+  .glad-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .glad-dot.r { background: var(--red); }
+  .glad-dot.b { background: var(--blue); }
+  .glad-topic {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px; letter-spacing: 2px; color: #fff;
+  }
+  .glad-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px; letter-spacing: 3px; color: var(--muted); text-transform: uppercase;
+  }
+  .round-mid {
+    padding: 22px 32px; text-align: center;
+    background: var(--surface);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    border-left: 1px solid var(--border); border-right: 1px solid var(--border);
+    min-width: 130px; position: relative;
+  }
+  .round-mid::before {
+    content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: 60px; height: 2px;
+    background: linear-gradient(90deg, var(--red), var(--blue));
+  }
+  .round-mid-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px; letter-spacing: 4px; color: var(--muted);
+  }
+  .round-mid-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px; color: var(--gold); line-height: 1;
+  }
+  .round-mid-of {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px; letter-spacing: 2px; color: var(--muted);
+  }
+
+  /* DEBATE FEED */
+  .feed { display: none; flex-direction: column; gap: 16px; margin-bottom: 32px; }
+
+  .bubble {
+    border-radius: 4px; padding: 24px 26px;
+    animation: riseUp 0.4s ease both;
+    position: relative; overflow: hidden;
+  }
+  @keyframes riseUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .bubble.alpha {
+    background: linear-gradient(135deg, rgba(230,57,70,0.07), var(--surface));
+    border: 1px solid rgba(230,57,70,0.18);
+    border-left: 3px solid var(--red);
+  }
+  .bubble.beta {
+    background: linear-gradient(135deg, rgba(67,97,238,0.07), var(--surface));
+    border: 1px solid rgba(67,97,238,0.18);
+    border-right: 3px solid var(--blue);
+    text-align: right;
+  }
+  .bubble-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .bubble.beta .bubble-head { flex-direction: row-reverse; }
+  .bubble-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .bubble.alpha .bubble-dot { background: var(--red); }
+  .bubble.beta  .bubble-dot { background: var(--blue); }
+  .bubble-meta { display: flex; flex-direction: column; gap: 2px; }
+  .bubble.beta .bubble-meta { align-items: flex-end; }
+  .bubble-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: 3px;
+  }
+  .bubble.alpha .bubble-name { color: var(--red); }
+  .bubble.beta  .bubble-name { color: var(--blue); }
+  .bubble-stage {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase;
+  }
+  .bubble-text { font-size: 18px; line-height: 1.72; color: #c8c8d8; }
+
+  /* TYPING */
+  .typing { display: flex; gap: 5px; align-items: center; padding: 2px 0; }
+  .bubble.beta .typing { justify-content: flex-end; }
+  .typing span {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--muted);
+    animation: blink 0.9s infinite;
+  }
+  .typing span:nth-child(2) { animation-delay: .18s; }
+  .typing span:nth-child(3) { animation-delay: .36s; }
+  @keyframes blink { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-7px)} }
+
+  /* VERDICT */
+  .verdict {
+    display: none;
+    background: var(--surface); border: 1px solid var(--gold);
+    border-radius: 4px; padding: 40px;
+    text-align: center; margin-bottom: 32px;
+    animation: riseUp 0.5s ease both;
+    position: relative;
+  }
+  .verdict::before {
+    content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: 140px; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+  .verdict-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: 6px; color: var(--gold); margin-bottom: 16px;
+  }
+  .verdict-winner {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 52px; letter-spacing: 4px; margin-bottom: 14px;
+  }
+  .verdict-reason {
+    font-size: 18px; font-style: italic; color: #999;
+    line-height: 1.65; max-width: 580px; margin: 0 auto 24px;
+  }
+  .reset-btn {
+    background: transparent; border: 1px solid var(--muted);
+    color: var(--muted); font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: 3px; padding: 11px 28px;
+    cursor: pointer; border-radius: 2px; transition: all 0.2s;
+  }
+  .reset-btn:hover { border-color: var(--text); color: var(--text); }
+
+  /* ERROR */
+  .err-bar {
+    background: rgba(230,57,70,0.08); border: 1px solid rgba(230,57,70,0.25);
+    border-radius: 4px; padding: 14px 18px; margin-bottom: 20px;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--red);
+    display: none;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- HEADER -->
+  <header>
+    <p class="arena-label">⚔ &nbsp; AI vs AI &nbsp; ⚔</p>
+    <h1>DEBATE ARENA</h1>
+    <p class="subtitle">Two AI gladiators. One topic. No mercy.</p>
+  </header>
+
+  <!-- API KEY -->
+  <div class="api-section">
+    <label>GEMINI API KEY</label>
+    <input type="password" id="apiKey" placeholder="Paste your free Gemini API key here..." />
+    <a href="https://aistudio.google.com/app/apikey" target="_blank">→ Get FREE key</a>
+  </div>
+
+  <!-- ERROR -->
+  <div class="err-bar" id="errBar"></div>
+
+  <!-- SETUP PANEL -->
+  <div class="setup-panel" id="setupPanel">
+    <div class="panel-title">— Configure Your Debate —</div>
+    <div class="grid-2">
+      <div class="field">
+        <label>Gladiator Alpha — Argues For</label>
+        <input type="text" id="sideA" value="Solar Energy" placeholder="e.g. Solar Energy" />
+      </div>
+      <div class="field">
+        <label>Gladiator Beta — Argues For</label>
+        <input type="text" id="sideB" value="Nuclear Energy" placeholder="e.g. Nuclear Energy" />
+      </div>
+      <div class="field full">
+        <label>Debate Topic</label>
+        <input type="text" id="topic" value="Which is better for humanity's future?" placeholder="What should they debate?" />
+      </div>
+      <div class="field">
+        <label>Rounds</label>
+        <select id="rounds">
+          <option value="1">1 Round</option>
+          <option value="2">2 Rounds</option>
+          <option value="3" selected>3 Rounds</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Debate Style</label>
+        <select id="style">
+          <option value="formal">Formal & Academic</option>
+          <option value="aggressive">Aggressive & Heated</option>
+          <option value="socratic">Socratic Method</option>
+          <option value="casual">Casual & Witty</option>
+        </select>
+      </div>
+    </div>
+    <button class="launch-btn" onclick="startDebate()"><span>⚔ &nbsp; BEGIN THE DEBATE &nbsp; ⚔</span></button>
+  </div>
+
+  <!-- SCOREBOARD -->
+  <div class="scoreboard" id="scoreboard">
+    <div class="scoreboard-inner">
+      <div class="gladiator alpha">
+        <div class="glad-tag red"><span class="glad-dot r"></span> GLADIATOR ALPHA</div>
+        <div class="glad-topic" id="nameA">—</div>
+        <div class="glad-sub">ZERO-SHOT TECHNIQUE</div>
+      </div>
+      <div class="round-mid">
+        <div class="round-mid-label">ROUND</div>
+        <div class="round-mid-num" id="roundNum">—</div>
+        <div class="round-mid-of" id="roundOf">OF —</div>
+      </div>
+      <div class="gladiator beta">
+        <div class="glad-tag blue">GLADIATOR BETA <span class="glad-dot b"></span></div>
+        <div class="glad-topic" id="nameB">—</div>
+        <div class="glad-sub">FEW-SHOT TECHNIQUE</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FEED -->
+  <div class="feed" id="feed"></div>
+
+  <!-- VERDICT -->
+  <div class="verdict" id="verdict">
+    <div class="verdict-label">⚖ &nbsp; THE VERDICT &nbsp; ⚖</div>
+    <div class="verdict-winner" id="verdictWinner"></div>
+    <div class="verdict-reason" id="verdictReason"></div>
+    <button class="reset-btn" onclick="resetArena()">↺ &nbsp; NEW DEBATE</button>
+  </div>
+
+</div>
+
+<script>
+const GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent';
+let going = false;
+
+const $id = id => document.getElementById(id);
+const key = () => $id('apiKey').value.trim();
+
+function showErr(msg) {
+  const el = $id('errBar');
+  el.textContent = msg; el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 8000);
+}
+
+async function gemini(sys, usr) {
+  const k = key();
+  if (!k) { showErr('Please enter your Gemini API key first!'); throw new Error('No key'); }
+  const r = await fetch(`${GEMINI}?key=${k}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      system_instruction: { parts: [{ text: sys }] },
+      contents: [{ parts: [{ text: usr }] }],
+      generationConfig: { maxOutputTokens: 400, temperature: 0.92 }
+    })
+  });
+  if (!r.ok) {
+    const e = await r.json();
+    throw new Error(e.error?.message || 'API error — check your key');
+  }
+  const d = await r.json();
+  return d.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+}
+
+function addBubble(side, stage, text, typing = false) {
+  const feed = $id('feed');
+  const div = document.createElement('div');
+  div.className = `bubble ${side}`;
+  if (typing) div.id = 'typing-el';
+  const who = side === 'alpha' ? $id('nameA').textContent : $id('nameB').textContent;
+  const nameColor = side === 'alpha' ? 'alpha' : 'beta';
+  div.innerHTML = `
+    <div class="bubble-head">
+      <div class="bubble-dot"></div>
+      <div class="bubble-meta">
+        <span class="bubble-name">${who.toUpperCase()}</span>
+        <span class="bubble-stage">${stage}</span>
+      </div>
+    </div>
+    ${typing
+      ? `<div class="typing"><span></span><span></span><span></span></div>`
+      : `<div class="bubble-text">${text}</div>`
+    }`;
+  feed.appendChild(div);
+  div.scrollIntoView({ behavior: 'smooth', block: 'end' });
+}
+
+function rmTyping() { const el = $id('typing-el'); if (el) el.remove(); }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function startDebate() {
+  if (!key()) { showErr('Please enter your Gemini API key first!'); return; }
+  if (going) return;
+  going = true;
+
+  const sideA = $id('sideA').value.trim() || 'Solar Energy';
+  const sideB = $id('sideB').value.trim() || 'Nuclear Energy';
+  const topic = $id('topic').value.trim() || "Which is better for humanity's future?";
+  const totalRounds = parseInt($id('rounds').value);
+  const styleGuide = {
+    formal: 'Use formal academic language with structured, evidence-based arguments.',
+    aggressive: 'Be bold, passionate and directly challenge the opponent with confident language.',
+    socratic: 'Use probing questions and logical reasoning to dismantle the opponent\'s arguments.',
+    casual: 'Be witty, conversational, use humor and analogies while making sharp points.'
+  }[$id('style').value];
+
+  $id('setupPanel').style.display = 'none';
+  $id('scoreboard').style.display = 'block';
+  $id('feed').style.display = 'flex';
+  $id('nameA').textContent = sideA;
+  $id('nameB').textContent = sideB;
+  $id('roundOf').textContent = `OF ${totalRounds}`;
+
+  const sysA = `You are a passionate debater arguing FOR "${sideA}" on the topic: "${topic}". ${styleGuide} Be concise: 3-4 powerful sentences only. Never concede ground. Never agree with the opponent.`;
+  const sysB = `You are a passionate debater arguing FOR "${sideB}" on the topic: "${topic}". ${styleGuide} Be concise: 3-4 powerful sentences only. Never concede ground. Never agree with the opponent.`;
+
+  let lastA = '', lastB = '';
+
+  try {
+    for (let r = 1; r <= totalRounds; r++) {
+      $id('roundNum').textContent = r;
+
+      // Alpha speaks
+      addBubble('alpha', r === 1 ? 'OPENING STATEMENT' : `ROUND ${r} — REBUTTAL`, '', true);
+      await sleep(800);
+      const promptA = r === 1
+        ? `Give your opening statement powerfully arguing for "${sideA}".`
+        : `Round ${r}. Your opponent just argued: "${lastB}". Give a sharp, decisive rebuttal for "${sideA}".`;
+      const speechA = await gemini(sysA, promptA);
+      rmTyping();
+      addBubble('alpha', r === 1 ? 'OPENING STATEMENT' : `ROUND ${r} — REBUTTAL`, speechA);
+      lastA = speechA;
+      await sleep(1000);
+
+      // Beta speaks
+      addBubble('beta', r === 1 ? 'OPENING STATEMENT' : `ROUND ${r} — REBUTTAL`, '', true);
+      await sleep(800);
+      const promptB = r === 1
+        ? `Your opponent opened with: "${speechA}". Now give your opening statement and counter-argument for "${sideB}".`
+        : `Round ${r}. Your opponent just argued: "${speechA}". Give a sharp, decisive rebuttal for "${sideB}".`;
+      const speechB = await gemini(sysB, promptB);
+      rmTyping();
+      addBubble('beta', r === 1 ? 'OPENING STATEMENT' : `ROUND ${r} — REBUTTAL`, speechB);
+      lastB = speechB;
+      await sleep(1000);
+    }
+
+    // Verdict
+    addBubble('alpha', 'DELIBERATING...', '', true);
+    await sleep(700);
+    const judgeRaw = await gemini(
+      'You are an impartial debate judge. Respond ONLY with valid JSON and nothing else. No markdown, no backticks.',
+      `Debate topic: "${topic}". Side A argued for "${sideA}". Side B argued for "${sideB}". Final A: "${lastA}" Final B: "${lastB}". Who made stronger arguments? Return JSON: {"winner":"exact name of winner","reason":"one compelling sentence"}`
+    );
+    rmTyping();
+
+    let winner = sideA, reason = 'Both debaters made compelling arguments.';
+    try {
+      const p = JSON.parse(judgeRaw.replace(/```json|```/g, '').trim());
+      if (p.winner) winner = p.winner;
+      if (p.reason) reason = p.reason;
+    } catch(e) {}
+
+    const isA = winner.toLowerCase().includes(sideA.toLowerCase().split(' ')[0]);
+    $id('verdictWinner').textContent = `🏆  ${winner.toUpperCase()}  WINS`;
+    $id('verdictWinner').style.color = isA ? 'var(--red)' : 'var(--blue)';
+    $id('verdictReason').textContent = reason;
+    $id('verdict').style.display = 'block';
+    $id('verdict').scrollIntoView({ behavior: 'smooth' });
+
+  } catch(e) {
+    rmTyping();
+    showErr(`Error: ${e.message}`);
+    going = false;
+    $id('setupPanel').style.display = 'block';
+    $id('scoreboard').style.display = 'none';
+    $id('feed').style.display = 'none';
+    $id('feed').innerHTML = '';
+    return;
+  }
+
+  going = false;
+}
+
+function resetArena() {
+  going = false;
+  $id('setupPanel').style.display = 'block';
+  $id('scoreboard').style.display = 'none';
+  $id('feed').style.display = 'none';
+  $id('feed').innerHTML = '';
+  $id('verdict').style.display = 'none';
+  $id('roundNum').textContent = '—';
+  $id('roundOf').textContent = 'OF —';
+}
+</script>
+</body>
+</html>
